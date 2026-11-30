@@ -1,5 +1,5 @@
 # Building app
-FROM node:24-alpine as build
+FROM node:24-alpine AS build
 WORKDIR /app
 ENV PATH /app/node_modules/.bin:$PATH
 COPY package*.json ./
@@ -28,7 +28,8 @@ ENV PATH /app/node_modules/.bin:$PATH
 # add app
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker-entrypoint.sh /usr/local/bin
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# O sed remove CRLF caso o arquivo tenha sido baixado no Windows (senão o bash falha ao iniciar).
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 EXPOSE 80
 EXPOSE 443

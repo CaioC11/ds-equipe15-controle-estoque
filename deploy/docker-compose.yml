@@ -1,0 +1,151 @@
+# Stack de demonstração/produção — Equipe 15 (Controle de Estoque + Empréstimos)
+# Uso: veja deploy/README.md
+name: controle-estoque
+
+services:
+  # Porta de entrada única: HTTPS automático (domínio real) e roteamento por caminho.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?defina PUBLIC_HOST no .env}
+      PUBLIC_SCHEME: ${PUBLIC_SCHEME:?defina PUBLIC_SCHEME no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    # O back precisa acessar o Keycloak pela MESMA URL pública que o navegador usa
+    # (o issuer do token tem que bater). O alias faz o nome público apontar para o Caddy
+    # dentro da rede do Docker.
+    networks:
+      default:
+        aliases:
+          - ${PUBLIC_HOST}
+    depends_on:
+      - front
+      - back
+      - keycloak
+
+  front:
+    build:
+      context: ../controle-estoque-emprestimos-front
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      BASEURL: controle-estoque-emprestimos
+      API_URL: ${PUBLIC_SCHEME}://${PUBLIC_HOST}/controle-estoque-emprestimos/api/v1
+      KEYCLOAK_PUBLIC_JSON: '{"realm":"Local","auth-server-url":"${PUBLIC_SCHEME}://${PUBLIC_HOST}/auth/","ssl-required":"external","resource":"controle-estoque-emprestimos-front","public-client":true,"confidential-port":0}'
+
+  back:
+    build:
+      context: ../controle-estoque-emprestimos-back
+      dockerfile: Dockerfile
+      target: production
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      API_PREFIX: controle-estoque-emprestimos/api
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      DB_DATABASE: ${DB_DATABASE:-controle_estoque_emprestimos}
+      # O Prisma CLI (migrate deploy) lê DATABASE_URL direto do ambiente.
+      DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-controle_estoque_emprestimos}
+      KEYCLOAK_AUTH_SERVER_URL: ${PUBLIC_SCHEME}://${PUBLIC_HOST}/auth
+      KEYCLOAK_REALM: Local
+      KEYCLOAK_CLIENT_ID: controle-estoque-emprestimos-back
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      TERMO_STORAGE_PATH: /app/storage/termos
+    volumes:
+      - termos:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      POSTGRES_DB: ${DB_DATABASE:-controle_estoque_emprestimos}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-controle_estoque_emprestimos}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak-db:
+    image: postgres:14.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
+      POSTGRES_DB: keycloak
+    volumes:
+      - pg_keycloak_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U keycloak -d keycloak']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # Gera o realm final trocando __PUBLIC_URL__ pela URL pública configurada no .env.
+  realm-render:
+    image: alpine:3.20
+    restart: 'no'
+    environment:
+      PUBLIC_URL: ${PUBLIC_SCHEME}://${PUBLIC_HOST}
+    command:
+      - sh
+      - -c
+      - 'sed "s|__PUBLIC_URL__|$${PUBLIC_URL}|g" /in/realm.prod.json > /out/realm.json'
+    volumes:
+      - ./realm.prod.json:/in/realm.prod.json:ro
+      - realm_out:/out
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:18.0.0
+    restart: unless-stopped
+    command:
+      - start-dev
+      - --http-relative-path=/auth
+      - --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_PORT: '5432'
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
+      KC_HOSTNAME: ${PUBLIC_HOST}
+      KC_HOSTNAME_STRICT: 'false'
+      KC_HOSTNAME_STRICT_HTTPS: 'false'
+      KC_PROXY: edge
+      TZ: America/Recife
+    volumes:
+      - realm_out:/opt/keycloak/data/import:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      realm-render:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  pg_keycloak_data:
+  termos:
+  realm_out:
+  caddy_data:
+  caddy_config:

@@ -17,6 +17,7 @@ WORKDIR /app
 RUN apk add --no-cache openssl
 
 COPY package*.json ./
+# O script "prepare" roda o husky (hooks de git), que não existe/não faz sentido na imagem.
 RUN npm pkg delete scripts.prepare
 RUN npm ci
 
@@ -38,6 +39,12 @@ RUN npx prisma generate --schema prisma/schema.prisma
 
 COPY --from=build /app/dist ./dist
 
+# Entrypoint: aplica as migrations e sobe a API.
+# O sed remove CRLF caso o arquivo tenha sido baixado no Windows.
+COPY entrypoint.sh ./entrypoint.sh
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh
+
 EXPOSE 3000
 
+ENTRYPOINT ["./entrypoint.sh"]
 CMD ["node", "dist/main"]
