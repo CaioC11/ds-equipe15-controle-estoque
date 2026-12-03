@@ -1,0 +1,210 @@
+{
+  "id": "controle-estoque-emprestimos",
+  "realm": "Local",
+  "enabled": true,
+  "sslRequired": "none",
+  "defaultSignatureAlgorithm": "RS256",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "sys_controle-estoque-emprestimos-admin",
+        "description": "Acesso total (AccessRole.ADMIN)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "controle-estoque-emprestimos",
+        "attributes": {}
+      },
+      {
+        "name": "sys_controle-estoque-emprestimos-users",
+        "description": "Acesso padrão (AccessRole.USER)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "controle-estoque-emprestimos",
+        "attributes": {}
+      },
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "controle-estoque-emprestimos",
+        "attributes": {}
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "controle-estoque-emprestimos",
+        "attributes": {}
+      },
+      {
+        "name": "default-roles-controle-estoque-emprestimos",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "sys_controle-estoque-emprestimos-users"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        },
+        "clientRole": false,
+        "containerId": "controle-estoque-emprestimos",
+        "attributes": {}
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-controle-estoque-emprestimos",
+    "description": "${role_default-roles}",
+    "composite": true,
+    "clientRole": false,
+    "containerId": "controle-estoque-emprestimos"
+  },
+  "requiredCredentials": [
+    "password"
+  ],
+  "users": [
+    {
+      "id": "7d1f6a52-3c1e-4c7b-9b0a-1f0a5d9c2e01",
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Demo",
+      "email": "admin@demo.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AdminDemo2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-controle-estoque-emprestimos",
+        "sys_controle-estoque-emprestimos-admin",
+        "sys_controle-estoque-emprestimos-users"
+      ],
+      "groups": []
+    },
+    {
+      "id": "7d1f6a52-3c1e-4c7b-9b0a-1f0a5d9c2e02",
+      "username": "user",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "User",
+      "lastName": "Demo",
+      "email": "user@demo.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "UserDemo2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-controle-estoque-emprestimos",
+        "sys_controle-estoque-emprestimos-users"
+      ],
+      "groups": []
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "controle-estoque-emprestimos-back",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "rootUrl": "__PUBLIC_URL__",
+      "adminUrl": "__PUBLIC_URL__",
+      "redirectUris": [
+        "__PUBLIC_URL__/*"
+      ],
+      "webOrigins": [
+        "__PUBLIC_URL__"
+      ],
+      "secret": "segredo-do-back-nao-usado-pela-api",
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    },
+    {
+      "clientId": "controle-estoque-emprestimos-front",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "__PUBLIC_URL__",
+      "adminUrl": "__PUBLIC_URL__",
+      "redirectUris": [
+        "__PUBLIC_URL__/*"
+      ],
+      "webOrigins": [
+        "__PUBLIC_URL__"
+      ],
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "name": "audience-controle-estoque-emprestimos-back",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "controle-estoque-emprestimos-back",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "role_list",
+    "profile",
+    "email",
+    "roles",
+    "web-origins",
+    "acr"
+  ],
+  "defaultOptionalClientScopes": [
+    "offline_access",
+    "address",
+    "phone",
+    "microprofile-jwt"
+  ]
+}

@@ -1,0 +1,33 @@
+# Roteamento por caminho, tudo sob um único endereço público.
+# {$PUBLIC_SCHEME} e {$PUBLIC_HOST} vêm do .env (via docker-compose).
+{$PUBLIC_SCHEME}://{$PUBLIC_HOST} {
+	encode gzip
+
+	# Keycloak (login)
+	handle /auth* {
+		reverse_proxy keycloak:8080
+	}
+
+	# API (NestJS) — precisa vir ANTES do front, que também começa com /controle-estoque-emprestimos
+	handle /controle-estoque-emprestimos/api* {
+		reverse_proxy back:3000
+	}
+
+	# Swagger
+	handle /api/docs* {
+		reverse_proxy back:3000
+	}
+
+	# Front (React servido pelo Nginx)
+	handle /controle-estoque-emprestimos* {
+		reverse_proxy front:80
+	}
+
+	handle / {
+		redir /controle-estoque-emprestimos/ 302
+	}
+
+	handle {
+		respond "Não encontrado" 404
+	}
+}
